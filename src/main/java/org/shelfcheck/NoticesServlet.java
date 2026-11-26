@@ -9,13 +9,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @WebServlet("")
 public class NoticesServlet extends HttpServlet {
     private static final Logger LOGGER = Logger.getLogger(NoticesServlet.class.getName());
+    private static final DateTimeFormatter IMPORT_DATE = DateTimeFormatter
+            .ofPattern("MMM d, uuuu 'at' h:mm a z", Locale.US).withZone(RecallImporter.CPSC_ZONE);
+
     @EJB
     private RecallImporter importer;
 
@@ -25,10 +30,10 @@ public class NoticesServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         RecallImporter.Status status = importer.status();
-        List<RecallNotice> notices = List.of();
+        RecallStore.Dashboard dashboard = new RecallStore.Dashboard(List.of(), null);
         if (status != RecallImporter.Status.PREPARING) {
             try {
-                notices = store.recentSince(importer.windowStart());
+                dashboard = store.recentSince(importer.windowStart());
             } catch (EJBException failure) {
                 LOGGER.log(Level.WARNING, "Could not load notices for the dashboard", failure);
                 status = RecallImporter.Status.DATABASE_FAILED;
@@ -40,9 +45,13 @@ public class NoticesServlet extends HttpServlet {
         if (status == RecallImporter.Status.PREPARING || status == RecallImporter.Status.IMPORTING) {
             response.setHeader("Refresh", "5");
         }
-        request.setAttribute("notices", notices);
-        request.setAttribute("noticeCount", notices.size());
+        request.setAttribute("notices", dashboard.notices());
+        request.setAttribute("noticeCount", dashboard.notices().size());
         request.setAttribute("status", status.name());
+        if (dashboard.lastSuccess() != null) {
+            request.setAttribute("lastImportTime", dashboard.lastSuccess().toInstant().toString());
+            request.setAttribute("lastImportLabel", IMPORT_DATE.format(dashboard.lastSuccess()));
+        }
         request.getRequestDispatcher("/WEB-INF/notices.jsp").forward(request, response);
     }
 }

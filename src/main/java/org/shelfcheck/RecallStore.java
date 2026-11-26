@@ -13,11 +13,15 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Stateless
 public class RecallStore {
+    public record Dashboard(List<RecallNotice> notices, OffsetDateTime lastSuccess) {
+    }
+
     private static final String CREATE_TABLE = """
             CREATE TABLE IF NOT EXISTS recall_notice (
                 recall_id bigint PRIMARY KEY,
@@ -30,6 +34,12 @@ public class RecallStore {
                 remedy text NOT NULL,
                 source_url text NOT NULL,
                 image_url text NOT NULL
+            )
+            """;
+    private static final String CREATE_IMPORT_TABLE = """
+            CREATE TABLE IF NOT EXISTS recall_import (
+                source text PRIMARY KEY,
+                last_success timestamptz NOT NULL
             )
             """;
     private static final String SAVE_NOTICE = """
@@ -48,6 +58,13 @@ public class RecallStore {
                 image_url = EXCLUDED.image_url
             WHERE EXCLUDED.published_date >= recall_notice.published_date
             """;
+    private static final String SAVE_IMPORT = """
+            INSERT INTO recall_import (source, last_success)
+            VALUES ('CPSC', clock_timestamp())
+            ON CONFLICT (source) DO UPDATE SET
+                last_success = GREATEST(recall_import.last_success, EXCLUDED.last_success)
+            """;
+    private static final String LAST_IMPORT = "SELECT last_success FROM recall_import WHERE source = 'CPSC'";
     private static final String NOTICE_FIELDS = """
             SELECT recall_id, recall_date, published_date, title, description, products,
                 hazard, remedy, source_url, image_url
@@ -63,6 +80,7 @@ public class RecallStore {
     public void initialize() {
         try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(CREATE_TABLE);
+            statement.executeUpdate(CREATE_IMPORT_TABLE);
         } catch (SQLException failure) {
             throw new EJBException("Could not initialize the recall database", failure);
         }
@@ -70,24 +88,31 @@ public class RecallStore {
 
     public void save(List<RecallNotice> notices) {
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SAVE_NOTICE)) {
+             PreparedStatement statement = connection.prepareStatement(SAVE_NOTICE);
+             Statement importState = connection.createStatement()) {
             for (RecallNotice notice : notices) {
                 bindNotice(statement, notice);
                 statement.addBatch();
             }
             statement.executeBatch();
+            importState.executeUpdate(SAVE_IMPORT);
         } catch (SQLException failure) {
             throw new EJBException("Could not save CPSC recall notices", failure);
         }
     }
 
     @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
-    public List<RecallNotice> recentSince(LocalDate since) {
+    public Dashboard recentSince(LocalDate since) {
         try (Connection connection = dataSource.getConnection();
+             Statement importState = connection.createStatement();
              PreparedStatement statement = connection.prepareStatement(RECENT_NOTICES)) {
+            OffsetDateTime lastSuccess;
+            try (ResultSet lastImport = importState.executeQuery(LAST_IMPORT)) {
+                lastSuccess = lastImport.next() ? lastImport.getObject(1, OffsetDateTime.class) : null;
+            }
             statement.setObject(1, since);
             try (ResultSet rows = statement.executeQuery()) {
-                return readNotices(rows);
+                return new Dashboard(readNotices(rows), lastSuccess);
             }
         } catch (SQLException failure) {
             throw new EJBException("Could not read saved recalls", failure);

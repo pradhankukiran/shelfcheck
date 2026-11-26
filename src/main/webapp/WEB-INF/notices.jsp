@@ -22,6 +22,9 @@
     <main class="container">
         <section class="workspace-heading" aria-labelledby="page-title">
             <h1 id="page-title">Recent product recalls</h1>
+            <c:if test="${not empty lastImportTime}">
+                <p class="workspace-meta">Last successful import <time id="last-import" datetime="<c:out value='${lastImportTime}' />"><c:out value="${lastImportLabel}" /></time></p>
+            </c:if>
         </section>
 
 
