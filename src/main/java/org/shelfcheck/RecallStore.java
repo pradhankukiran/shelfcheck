@@ -12,6 +12,7 @@ import jakarta.jms.JMSContext;
 import jakarta.jms.Queue;
 
 import javax.sql.DataSource;
+import java.sql.Array;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -20,6 +21,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +33,10 @@ public class RecallStore {
     public record Dashboard(List<RecallNotice> notices, OffsetDateTime lastSuccess) {
     }
 
+    public record SearchResult(List<RecallNotice> notices, LocalDate earliest, boolean hasNext) {
+    }
+
+    private static final int SEARCH_PAGE_SIZE = 24;
     private static final String CREATE_TABLE = """
             CREATE TABLE IF NOT EXISTS recall_notice (
                 recall_id bigint PRIMARY KEY,
@@ -129,6 +135,14 @@ public class RecallStore {
             WHERE recall_date >= ?
             ORDER BY recall_date DESC, recall_id DESC
             """;
+    private static final String EARLIEST_NOTICE = "SELECT MIN(recall_date) FROM recall_notice";
+    private static final String SEARCH_NOTICES = NOTICE_FIELDS + """
+            FROM recall_notice
+            WHERE concat_ws(' ', title, products, companies, description) ILIKE ALL (?)
+            ORDER BY recall_date DESC, recall_id DESC
+            LIMIT ? OFFSET ?
+            """;
+
     @Resource(lookup = "java:/jdbc/ShelfcheckXA")
     private DataSource dataSource;
 
@@ -215,6 +229,39 @@ public class RecallStore {
     }
 
     @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
+    public SearchResult search(String query, int page) {
+        try (Connection connection = dataSource.getConnection()) {
+            LocalDate earliest;
+            try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(EARLIEST_NOTICE)) {
+                earliest = rows.next() ? rows.getObject(1, LocalDate.class) : null;
+            }
+            if (query.isEmpty()) {
+                return new SearchResult(List.of(), earliest, false);
+            }
+
+            String[] patterns = Arrays.stream(query.split("\\s+")).map(RecallStore::literalPattern).toArray(String[]::new);
+            Array terms = connection.createArrayOf("text", patterns);
+            try (PreparedStatement statement = connection.prepareStatement(SEARCH_NOTICES)) {
+                statement.setArray(1, terms);
+                statement.setInt(2, SEARCH_PAGE_SIZE + 1);
+                statement.setLong(3, (page - 1L) * SEARCH_PAGE_SIZE);
+                try (ResultSet rows = statement.executeQuery()) {
+                    List<RecallNotice> notices = readNotices(rows);
+                    boolean hasNext = notices.size() > SEARCH_PAGE_SIZE;
+                    if (hasNext) {
+                        notices.remove(SEARCH_PAGE_SIZE);
+                    }
+                    return new SearchResult(notices, earliest, hasNext);
+                }
+            } finally {
+                terms.free();
+            }
+        } catch (SQLException failure) {
+            throw new EJBException("Could not search CPSC recalls", failure);
+        }
+    }
+
+    @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
     public Dashboard recentSince(LocalDate since) {
         try (Connection connection = dataSource.getConnection();
              Statement importState = connection.createStatement();
@@ -257,5 +304,9 @@ public class RecallStore {
                     rows.getString("source_url"), rows.getString("image_url")));
         }
         return notices;
+    }
+
+    private static String literalPattern(String term) {
+        return "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 }
