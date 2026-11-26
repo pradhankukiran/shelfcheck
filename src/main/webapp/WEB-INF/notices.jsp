@@ -8,6 +8,7 @@
     <meta name="description" content="Recent U.S. consumer product recalls for secondhand shops.">
     <title>Product recalls · Shelfcheck</title>
     <link rel="stylesheet" href="<c:url value='/shelfcheck.css' />">
+    <script src="<c:url value='/recall-browser.js' />" defer></script>
 </head>
 <body>
     <c:set var="activeView" value="recalls" />
@@ -44,6 +45,7 @@
         </c:choose>
 
         <c:if test="${not empty notices}">
+            <%@ include file="recall-browser.jspf" %>
         </c:if>
     </main>
 </body>

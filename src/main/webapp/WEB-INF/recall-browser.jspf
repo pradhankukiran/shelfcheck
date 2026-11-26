@@ -91,4 +91,8 @@
             </tbody>
         </table>
     </div>
+    <aside class="recall-inspector" aria-label="Recall details" data-recall-inspector hidden>
+        <div class="inspector-heading">Recall details</div>
+        <div data-inspector-content></div>
+    </aside>
 </div>

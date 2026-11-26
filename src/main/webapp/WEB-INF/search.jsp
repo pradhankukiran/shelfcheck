@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recall search · Shelfcheck</title>
     <link rel="stylesheet" href="<c:url value='/shelfcheck.css' />">
+    <script src="<c:url value='/recall-browser.js' />" defer></script>
 </head>
 <body>
     <c:set var="activeView" value="search" />
@@ -33,6 +34,7 @@
                     <span><strong><c:out value="${noticeCount}" /></strong> <c:choose><c:when test="${noticeCount eq 1}">match</c:when><c:otherwise>matches</c:otherwise></c:choose> shown for &ldquo;<c:out value="${query}" />&rdquo;</span>
                     <span>Newest first</span>
                 </div>
+                <%@ include file="recall-browser.jspf" %>
             </c:when>
         </c:choose>
 
