@@ -29,7 +29,17 @@ final class CpscClient {
             .build();
 
     List<RecallNotice> fetchSince(LocalDate from) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(FEED + "?format=json&RecallDateStart=" + from))
+        return fetch("&RecallDateStart=" + from);
+    }
+
+    List<RecallNotice> fetchArchive(LocalDate from, LocalDate until) throws IOException, InterruptedException {
+        return fetch("&RecallDateStart=" + from + "&RecallDateEnd=" + until).stream()
+                .filter(notice -> !notice.recallDate().isBefore(from) && notice.recallDate().isBefore(until))
+                .toList();
+    }
+
+    private List<RecallNotice> fetch(String dateFilter) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(FEED + "?format=json" + dateFilter))
                 .header("Accept", "application/json")
                 .header("User-Agent", "Shelfcheck/1.0")
                 .timeout(Duration.ofSeconds(30))
@@ -58,9 +68,12 @@ final class CpscClient {
                 .filter(value -> !value.isEmpty()).distinct().collect(Collectors.joining(", "));
         String category = entries(item, "Products").map(value -> text(value, "Type"))
                 .filter(value -> !value.isEmpty()).findFirst().orElse("Other products");
+        String companies = Stream.of("Manufacturers", "Importers", "Distributors")
+                .flatMap(key -> entries(item, key)).map(value -> text(value, "Name"))
+                .filter(value -> !value.isEmpty()).distinct().collect(Collectors.joining(", "));
         return new RecallNotice(id.longValueExact(), recallDate,
                 lastPublishDate.isEmpty() ? recallDate : date(lastPublishDate),
-                text(item, "Title"), text(item, "Description"), products, category,
+                text(item, "Title"), text(item, "Description"), products, companies, category,
                 labels(item, "Hazards", "Name"), labels(item, "RemedyOptions", "Option"),
                 officialUrl(text(item, "URL")), image);
     }
