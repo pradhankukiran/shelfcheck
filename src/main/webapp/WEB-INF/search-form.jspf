@@ -1,5 +1,5 @@
 <form class="recall-search" action="<c:url value='/search' />" method="get" role="search">
-    <label for="recall-query">Search recalls</label>
+    <label class="visually-hidden" for="recall-query">Search recalls</label>
     <div class="search-controls">
         <input id="recall-query" name="q" type="search" maxlength="120" required
                value="<c:out value='${query}' />" placeholder="Product, brand, or model number">

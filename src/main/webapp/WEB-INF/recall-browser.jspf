@@ -1,0 +1,94 @@
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<div class="recall-browser" data-recall-browser>
+    <div class="table-scroll" role="region" aria-label="Scrollable recall results" tabindex="0">
+        <table class="recall-table">
+            <caption class="visually-hidden">CPSC recall results</caption>
+            <colgroup>
+                <col>
+                <col class="id-column">
+                <col class="date-column">
+                <col class="category-column">
+                <col class="remedy-column">
+                <col class="source-column">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th scope="col">Product / notice</th>
+                    <th scope="col">CPSC ID</th>
+                    <th scope="col">Recall date</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Remedy</th>
+                    <th scope="col"><span class="visually-hidden">Official notice</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <c:forEach var="notice" items="${notices}">
+                    <tr data-recall-id="<c:out value='${notice.id()}' />">
+                        <td class="product-cell">
+                            <details data-recall-details<c:if test="${searchResults and fn:containsIgnoreCase(notice.description(), query)}"> open</c:if>>
+                                <summary aria-controls="recall-details-<c:out value='${notice.id()}' />">
+                                    <span class="row-product"><c:out value="${empty notice.products() ? notice.title() : notice.products()}" /></span>
+                                    <c:if test="${not empty notice.products() and notice.products() ne notice.title()}">
+                                        <span class="row-title"><c:out value="${notice.title()}" /></span>
+                                    </c:if>
+                                </summary>
+                                <div id="recall-details-<c:out value='${notice.id()}' />" class="recall-detail" data-recall-content>
+                                    <p class="record-key">CPSC ID <strong><c:out value="${notice.id()}" /></strong></p>
+                                    <h2><c:out value="${notice.title()}" /></h2>
+                                    <dl class="record-fields">
+                                        <c:if test="${not empty notice.products()}">
+                                            <dt>Product</dt><dd><c:out value="${notice.products()}" /></dd>
+                                        </c:if>
+                                        <c:if test="${not empty notice.companies()}">
+                                            <dt>Companies</dt><dd><c:out value="${notice.companies()}" /></dd>
+                                        </c:if>
+                                        <dt>Recall date</dt>
+                                        <dd><time datetime="<c:out value='${notice.recallDate()}' />"><c:out value="${notice.displayDate()}" /></time></dd>
+                                        <c:if test="${notice.publishedDate() ne notice.recallDate()}">
+                                            <dt>Last published</dt>
+                                            <dd><time datetime="<c:out value='${notice.publishedDate()}' />"><c:out value="${notice.publishedDate()}" /></time></dd>
+                                        </c:if>
+                                        <dt>Category</dt><dd><c:out value="${notice.category()}" /></dd>
+                                        <c:if test="${not empty notice.remedy()}">
+                                            <dt>Remedy</dt><dd><c:out value="${notice.remedy()}" /></dd>
+                                        </c:if>
+                                    </dl>
+                                    <c:if test="${not empty notice.description()}">
+                                        <h3>Description</h3>
+                                        <p><c:out value="${notice.description()}" /></p>
+                                    </c:if>
+                                    <c:if test="${not empty notice.hazard()}">
+                                        <h3>Hazard</h3>
+                                        <p><c:out value="${notice.hazard()}" /></p>
+                                    </c:if>
+                                    <c:if test="${not empty notice.sourceUrl()}">
+                                        <a class="notice-link" href="<c:out value='${notice.sourceUrl()}' />">Official notice <span aria-hidden="true">↗</span></a>
+                                    </c:if>
+                                    <c:if test="${not empty notice.imageUrl()}">
+                                        <div class="product-image">
+                                            <img src="<c:out value='${notice.imageUrl()}' />" alt="" loading="lazy" decoding="async">
+                                        </div>
+                                    </c:if>
+                                </div>
+                            </details>
+                        </td>
+                        <td class="record-id"><c:out value="${notice.id()}" /></td>
+                        <td class="record-date"><time datetime="<c:out value='${notice.recallDate()}' />"><c:out value="${notice.recallDate()}" /></time></td>
+                        <td class="category-cell"><c:out value="${notice.category()}" /></td>
+                        <td>
+                            <c:choose>
+                                <c:when test="${not empty notice.remedy()}"><span class="remedy"><c:out value="${notice.remedy()}" /></span></c:when>
+                                <c:otherwise><span class="no-remedy" aria-hidden="true">&mdash;</span><span class="visually-hidden">No remedy listed</span></c:otherwise>
+                            </c:choose>
+                        </td>
+                        <td class="source-cell">
+                            <c:if test="${not empty notice.sourceUrl()}">
+                                <a href="<c:out value='${notice.sourceUrl()}' />" aria-label="Official notice for <c:out value='${notice.title()}' />"><span aria-hidden="true">↗</span></a>
+                            </c:if>
+                        </td>
+                    </tr>
+                </c:forEach>
+            </tbody>
+        </table>
+    </div>
+</div>

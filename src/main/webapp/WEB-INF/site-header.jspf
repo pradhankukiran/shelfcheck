@@ -1,0 +1,14 @@
+    <header class="site-header">
+        <div class="container header-content">
+            <a class="brand" href="<c:url value='/' />">
+                <span class="brand-mark" aria-hidden="true">✓</span>
+                Shelfcheck
+            </a>
+            <nav class="header-links" aria-label="Shelfcheck">
+                <a href="<c:url value='/' />"<c:if test="${activeView eq 'recalls'}"> aria-current="page"</c:if>>Recalls</a>
+                <a href="<c:url value='/search' />"<c:if test="${activeView eq 'search'}"> aria-current="page"</c:if>>Search</a>
+                <a href="<c:url value='/checklist' />"<c:if test="${activeView eq 'checklist'}"> aria-current="page"</c:if>>Weekly checklist</a>
+            </nav>
+            <a class="agency-link" href="https://www.cpsc.gov/Recalls">CPSC <span aria-hidden="true">↗</span></a>
+        </div>
+    </header>

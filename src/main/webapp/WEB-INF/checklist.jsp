@@ -9,15 +9,8 @@
     <link rel="stylesheet" href="<c:url value='/shelfcheck.css' />">
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-content">
-            <a class="brand" href="<c:url value='/' />">Shelfcheck</a>
-            <nav class="header-links" aria-label="Shelfcheck">
-                <a href="<c:url value='/' />">Recent recalls</a>
-                <a href="https://www.cpsc.gov/Recalls">CPSC recalls <span aria-hidden="true">↗</span></a>
-            </nav>
-        </div>
-    </header>
+    <c:set var="activeView" value="checklist" />
+    <%@ include file="site-header.jspf" %>
     <main class="container checklist-page">
         <section class="workspace-heading checklist-heading" aria-labelledby="page-title">
             <div>
@@ -46,6 +39,7 @@
                                 <li data-recall-id="<c:out value='${item.id()}' />">
                                     <span class="checklist-box" aria-hidden="true"></span>
                                     <span class="checklist-product"><c:out value="${empty item.products() ? item.title() : item.products()}" /></span>
+                                    <span class="record-id"><span class="visually-hidden">CPSC ID </span><c:out value="${item.id()}" /></span>
                                     <c:if test="${not empty item.sourceUrl()}">
                                         <a href="<c:out value='${item.sourceUrl()}' />" aria-label="Official notice for <c:out value='${item.title()}' />">Official notice <span aria-hidden="true">↗</span></a>
                                     </c:if>

@@ -10,15 +10,8 @@
     <link rel="stylesheet" href="<c:url value='/shelfcheck.css' />">
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-content">
-            <a class="brand" href="<c:url value='/' />">Shelfcheck</a>
-            <nav class="header-links" aria-label="Shelfcheck">
-                <a href="<c:url value='/checklist' />">Weekly checklist</a>
-                <a href="https://www.cpsc.gov/Recalls">CPSC recalls <span aria-hidden="true">↗</span></a>
-            </nav>
-        </div>
-    </header>
+    <c:set var="activeView" value="recalls" />
+    <%@ include file="site-header.jspf" %>
 
     <main class="container">
         <section class="workspace-heading" aria-labelledby="page-title">
