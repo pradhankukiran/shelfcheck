@@ -1,8 +1,12 @@
 module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=java.sql,java.naming,java.transaction.xa,java.management
 embed-server --server-config=standalone-full.xml --std-out=echo
 /subsystem=datasources/jdbc-driver=postgresql:add(driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver,driver-xa-datasource-class-name=org.postgresql.xa.PGXADataSource)
-data-source add --name=Shelfcheck --jndi-name=java:/jdbc/Shelfcheck --driver-name=postgresql --connection-url="jdbc:postgresql://${env.PGHOST:localhost}:${env.PGPORT:5432}/${env.PGDATABASE:shelfcheck}?connectTimeout=5" --user-name="${env.PGUSER:postgres}" --password="${env.PGPASSWORD:}" --max-pool-size=8
+data-source add --name=Shelfcheck --jndi-name=java:/jdbc/Shelfcheck --driver-name=postgresql --connection-url="jdbc:postgresql://${env.PGHOST:localhost}:${env.PGPORT:5432}/${env.PGDATABASE:shelfcheck}?connectTimeout=5" --user-name="${env.PGUSER:postgres}" --password="${env.PGPASSWORD:}" --jta=false --min-pool-size=4 --max-pool-size=12
 xa-data-source add --name=ShelfcheckXA --jndi-name=java:/jdbc/ShelfcheckXA --driver-name=postgresql --xa-datasource-properties={"ServerName"=>"${env.PGHOST:localhost}","PortNumber"=>"${env.PGPORT:5432}","DatabaseName"=>"${env.PGDATABASE:shelfcheck}","ConnectTimeout"=>"5"} --user-name="${env.PGUSER:postgres}" --password="${env.PGPASSWORD:}" --recovery-username="${env.PGUSER:postgres}" --recovery-password="${env.PGPASSWORD:}" --max-pool-size=8
+/subsystem=transactions:write-attribute(name=jdbc-store-datasource,value="java:/jdbc/Shelfcheck")
+/subsystem=transactions:write-attribute(name=use-jdbc-store,value=true)
+/subsystem=transactions:write-attribute(name=node-identifier,value=shelfcheck)
+/subsystem=messaging-activemq/server=default:write-attribute(name=journal-datasource,value=Shelfcheck)
 /subsystem=messaging-activemq/server=default/jms-queue=ShelfcheckRecallUpdates:add(entries=[java:/jms/queue/ShelfcheckRecallUpdates],durable=true)
 /subsystem=ejb3/service=timer-service/database-data-store=shelfcheck:add(datasource-jndi-name="java:/jdbc/Shelfcheck",database=postgresql,partition=shelfcheck,refresh-interval=0)
 /subsystem=ejb3/service=timer-service:write-attribute(name=default-data-store,value=shelfcheck)
