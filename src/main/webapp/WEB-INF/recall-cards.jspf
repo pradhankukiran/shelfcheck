@@ -1,0 +1,28 @@
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<div class="notice-grid">
+    <c:forEach var="notice" items="${notices}">
+        <article class="notice" data-recall-id="<c:out value='${notice.id()}' />">
+            <c:if test="${not empty notice.imageUrl()}">
+                <div class="product-image"><img src="<c:out value='${notice.imageUrl()}' />" alt="" loading="lazy" decoding="async"></div>
+            </c:if>
+            <div class="notice-content">
+                <div class="notice-meta">
+                    <time datetime="<c:out value='${notice.recallDate()}' />"><c:out value="${notice.displayDate()}" /></time>
+                    <c:if test="${not empty notice.remedy()}"><span class="remedy"><c:out value="${notice.remedy()}" /></span></c:if>
+                </div>
+                <h2><c:out value="${notice.title()}" /></h2>
+                <c:if test="${not empty notice.products()}"><p class="product-name"><c:out value="${notice.products()}" /></p></c:if>
+                <c:if test="${not empty notice.description() or not empty notice.hazard()}">
+                    <details<c:if test="${searchResults and fn:containsIgnoreCase(notice.description(), query)}"> open</c:if>>
+                        <summary>Product and hazard details</summary>
+                        <c:if test="${not empty notice.description()}"><p><c:out value="${notice.description()}" /></p></c:if>
+                        <c:if test="${not empty notice.hazard()}"><p><strong>Hazard</strong><br><c:out value="${notice.hazard()}" /></p></c:if>
+                    </details>
+                </c:if>
+                <c:if test="${not empty notice.sourceUrl()}">
+                    <a class="notice-link" href="<c:out value='${notice.sourceUrl()}' />">Official notice <span aria-hidden="true">↗</span></a>
+                </c:if>
+            </div>
+        </article>
+    </c:forEach>
+</div>
