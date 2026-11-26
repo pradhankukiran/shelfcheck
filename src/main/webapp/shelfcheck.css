@@ -58,3 +58,9 @@ main { padding-bottom: 4rem; }
     .checklist-group li a span { display: none; }
     .checklist-group li a::after { content: " " attr(href); }
 }
+
+.recall-search { max-width: 38rem; margin-bottom: 1.65rem; }
+.recall-search label { display: block; margin-bottom: .4rem; font-size: .9rem; font-weight: 650; }
+.search-controls { display: flex; gap: .55rem; }
+.search-controls input { min-width: 0; flex: 1; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .4rem; font: inherit; }
+.search-pages { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.3rem; }

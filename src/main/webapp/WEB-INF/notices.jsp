@@ -28,6 +28,7 @@
             </c:if>
         </section>
 
+        <%@ include file="search-form.jspf" %>
 
         <div class="results-bar">
             <span><strong><c:out value="${noticeCount}" /></strong> <c:choose><c:when test="${noticeCount eq 1}">notice</c:when><c:otherwise>notices</c:otherwise></c:choose> in the last 30 days</span>

@@ -12,6 +12,7 @@
                 </div>
                 <h2><c:out value="${notice.title()}" /></h2>
                 <c:if test="${not empty notice.products()}"><p class="product-name"><c:out value="${notice.products()}" /></p></c:if>
+                <c:if test="${searchResults and not empty notice.companies()}"><p class="product-name">Companies <c:out value="${notice.companies()}" /></p></c:if>
                 <c:if test="${not empty notice.description() or not empty notice.hazard()}">
                     <details<c:if test="${searchResults and fn:containsIgnoreCase(notice.description(), query)}"> open</c:if>>
                         <summary>Product and hazard details</summary>
