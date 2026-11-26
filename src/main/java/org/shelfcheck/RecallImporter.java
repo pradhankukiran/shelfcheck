@@ -83,9 +83,10 @@ public class RecallImporter {
         }
 
         try {
-            store.save(notices);
+            int queued = store.save(notices, from);
             status = Status.COMPLETE;
-            LOGGER.info(() -> "CPSC " + trigger + " import saved " + notices.size() + " notices from " + from);
+            LOGGER.info(() -> "CPSC " + trigger + " import checked " + notices.size()
+                    + " notices from " + from + " and queued " + queued + " checklist updates");
         } catch (RuntimeException failure) {
             status = Status.DATABASE_FAILED;
             LOGGER.log(Level.SEVERE, "Could not save the CPSC import", failure);

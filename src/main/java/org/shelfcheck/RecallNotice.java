@@ -5,7 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public record RecallNotice(long id, LocalDate recallDate, LocalDate publishedDate,
-                           String title, String description, String products, String hazard,
+                           String title, String description, String products, String category, String hazard,
                            String remedy, String sourceUrl, String imageUrl) {
     private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.US);
 

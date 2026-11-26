@@ -56,9 +56,11 @@ final class CpscClient {
                 .map(value -> Stream.of(text(value, "Name"), text(value, "Model"))
                         .filter(part -> !part.isEmpty()).distinct().collect(Collectors.joining(" · ")))
                 .filter(value -> !value.isEmpty()).distinct().collect(Collectors.joining(", "));
+        String category = entries(item, "Products").map(value -> text(value, "Type"))
+                .filter(value -> !value.isEmpty()).findFirst().orElse("Other products");
         return new RecallNotice(id.longValueExact(), recallDate,
                 lastPublishDate.isEmpty() ? recallDate : date(lastPublishDate),
-                text(item, "Title"), text(item, "Description"), products,
+                text(item, "Title"), text(item, "Description"), products, category,
                 labels(item, "Hazards", "Name"), labels(item, "RemedyOptions", "Option"),
                 officialUrl(text(item, "URL")), image);
     }
