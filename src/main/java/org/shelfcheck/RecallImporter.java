@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -29,6 +30,7 @@ public class RecallImporter {
     private RecallStore store;
 
     private final CpscClient client = new CpscClient();
+    private final AtomicBoolean importing = new AtomicBoolean();
     private volatile Status status = Status.PREPARING;
 
     public LocalDate windowStart() {
@@ -40,7 +42,20 @@ public class RecallImporter {
     }
 
     @Asynchronous
-    public void importRecent() {
+    public void importRecent(String trigger) {
+        if (!importing.compareAndSet(false, true)) {
+            LOGGER.info(() -> "Skipped " + trigger + " CPSC import because one is already running");
+            return;
+        }
+
+        try {
+            runImport(trigger);
+        } finally {
+            importing.set(false);
+        }
+    }
+
+    private void runImport(String trigger) {
         try {
             if (status == Status.PREPARING || status == Status.DATABASE_FAILED) {
                 store.initialize();
@@ -70,7 +85,7 @@ public class RecallImporter {
         try {
             store.save(notices);
             status = Status.COMPLETE;
-            LOGGER.info(() -> "CPSC import saved " + notices.size() + " notices from " + from);
+            LOGGER.info(() -> "CPSC " + trigger + " import saved " + notices.size() + " notices from " + from);
         } catch (RuntimeException failure) {
             status = Status.DATABASE_FAILED;
             LOGGER.log(Level.SEVERE, "Could not save the CPSC import", failure);

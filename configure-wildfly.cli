@@ -2,4 +2,6 @@ module add --name=org.postgresql --resources=/tmp/postgresql.jar --dependencies=
 embed-server --server-config=standalone-full.xml --std-out=echo
 /subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
 data-source add --name=Shelfcheck --jndi-name=java:/jdbc/Shelfcheck --driver-name=postgresql --connection-url="jdbc:postgresql://${env.PGHOST:localhost}:${env.PGPORT:5432}/${env.PGDATABASE:shelfcheck}?connectTimeout=5" --user-name="${env.PGUSER:postgres}" --password="${env.PGPASSWORD:}" --max-pool-size=8
+/subsystem=ejb3/service=timer-service/database-data-store=shelfcheck:add(datasource-jndi-name="java:/jdbc/Shelfcheck",database=postgresql,partition=shelfcheck,refresh-interval=0)
+/subsystem=ejb3/service=timer-service:write-attribute(name=default-data-store,value=shelfcheck)
 stop-embedded-server
