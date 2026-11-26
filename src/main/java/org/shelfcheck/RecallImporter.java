@@ -1,0 +1,79 @@
+package org.shelfcheck;
+
+import jakarta.ejb.Asynchronous;
+import jakarta.ejb.EJB;
+import jakarta.ejb.Lock;
+import jakarta.ejb.LockType;
+import jakarta.ejb.Singleton;
+import jakarta.ejb.TransactionAttribute;
+import jakarta.ejb.TransactionAttributeType;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+@Singleton
+@Lock(LockType.READ)
+@TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
+public class RecallImporter {
+    public enum Status { PREPARING, IMPORTING, COMPLETE, FEED_FAILED, DATABASE_FAILED }
+
+    static final String CPSC_TIME_ZONE = "America/New_York";
+    static final ZoneId CPSC_ZONE = ZoneId.of(CPSC_TIME_ZONE);
+    private static final Logger LOGGER = Logger.getLogger(RecallImporter.class.getName());
+
+    @EJB
+    private RecallStore store;
+
+    private final CpscClient client = new CpscClient();
+    private volatile Status status = Status.PREPARING;
+
+    public LocalDate windowStart() {
+        return LocalDate.now(CPSC_ZONE).minusDays(29);
+    }
+
+    public Status status() {
+        return status;
+    }
+
+    @Asynchronous
+    public void importRecent() {
+        try {
+            if (status == Status.PREPARING || status == Status.DATABASE_FAILED) {
+                store.initialize();
+            }
+            status = Status.IMPORTING;
+        } catch (RuntimeException failure) {
+            status = Status.DATABASE_FAILED;
+            LOGGER.log(Level.SEVERE, "Shelfcheck could not prepare the recall database", failure);
+            return;
+        }
+
+        LocalDate from = windowStart();
+        List<RecallNotice> notices;
+        try {
+            notices = client.fetchSince(from);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            status = Status.FEED_FAILED;
+            LOGGER.log(Level.WARNING, "CPSC import was interrupted", interrupted);
+            return;
+        } catch (IOException | RuntimeException failure) {
+            status = Status.FEED_FAILED;
+            LOGGER.log(Level.WARNING, "Could not fetch recent CPSC recalls", failure);
+            return;
+        }
+
+        try {
+            store.save(notices);
+            status = Status.COMPLETE;
+            LOGGER.info(() -> "CPSC import saved " + notices.size() + " notices from " + from);
+        } catch (RuntimeException failure) {
+            status = Status.DATABASE_FAILED;
+            LOGGER.log(Level.SEVERE, "Could not save the CPSC import", failure);
+        }
+    }
+}
